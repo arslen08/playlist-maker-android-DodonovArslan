@@ -1,6 +1,5 @@
 package com.practicum.playlistmaker
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,25 +13,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MainScreen()
+            val navController = rememberNavController()
+            PlaylistHost(navController = navController)
         }
     }
 }
 
 @Composable
-fun MainScreen() {
-    val context = LocalContext.current
-
+fun MainScreen(
+    onNavigateToSearch: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -60,8 +61,7 @@ fun MainScreen() {
         ) {
 
             MainButton(text = "Поиск", iconRes = R.drawable.ic_search) {
-                val intent = Intent(context, SearchActivity::class.java)
-                context.startActivity(intent)
+                onNavigateToSearch()
             }
 
             MainButton(text = "Плейлисты", iconRes = R.drawable.ic_playlist) { }
@@ -69,8 +69,7 @@ fun MainScreen() {
             MainButton(text = "Избранное", iconRes = R.drawable.ic_favorite) { }
 
             MainButton(text = "Настройки", iconRes = R.drawable.ic_settings) {
-                val intent = Intent(context, SettingsActivity::class.java)
-                context.startActivity(intent)
+                onNavigateToSettings()
             }
         }
     }
