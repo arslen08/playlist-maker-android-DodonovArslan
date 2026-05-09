@@ -2,16 +2,13 @@ package com.practicum.playlistmaker
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,26 +19,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.practicum.playlistmaker.ui.theme.PlaylistMakerTheme
-
-class SettingsActivity : ComponentActivity() {
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        setContent {
-            var darkThemeEnabled by remember { mutableStateOf(false) }
-
-            PlaylistMakerTheme(darkTheme = darkThemeEnabled) {
-                SettingsScreen(
-                    darkThemeEnabled = darkThemeEnabled,
-                    onToggleTheme = { darkThemeEnabled = it },
-                    onBackClick = { finish() }
-                )
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,7 +45,6 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(backgroundColor)
     ) {
-        // Верхняя панель
         TopAppBar(
             title = {
                 Text(
@@ -92,7 +68,6 @@ fun SettingsScreen(
             )
         )
 
-        // Тёмная тема
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -119,7 +94,6 @@ fun SettingsScreen(
 
         HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
 
-        // Поделиться приложением
         SettingsItem(
             text = stringResource(R.string.share_app),
             textColor = textColor,
@@ -135,7 +109,6 @@ fun SettingsScreen(
 
         HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
 
-        // Написать разработчикам
         SettingsItem(
             text = stringResource(R.string.support),
             textColor = textColor,
@@ -153,7 +126,6 @@ fun SettingsScreen(
 
         HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
 
-        // Пользовательское соглашение
         SettingsItem(
             text = stringResource(R.string.agreement),
             textColor = textColor,
