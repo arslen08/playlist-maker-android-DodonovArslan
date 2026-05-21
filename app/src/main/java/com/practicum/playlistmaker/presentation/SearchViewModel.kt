@@ -13,25 +13,20 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 class SearchViewModel(
-    private val tracksRepository: TracksRepository,
+    private val tracksRepository: TracksRepository
 ) : ViewModel() {
 
     private val _searchScreenState = MutableStateFlow<SearchState>(SearchState.Initial)
     val searchScreenState = _searchScreenState.asStateFlow()
 
-    fun searchTracks(expression: String) {
-        if (expression.isBlank()) {
-            _searchScreenState.update { SearchState.Initial }
-            return
-        }
-
+    fun search(whatSearch: String) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                _searchScreenState.update { SearchState.Loading }
-                val list = tracksRepository.searchTracks(expression)
-                _searchScreenState.update { SearchState.Success(foundList = list) }
+                _searchScreenState.update { SearchState.Searching }
+                val list = tracksRepository.searchTracks(expression = whatSearch)
+                _searchScreenState.update { SearchState.Success(list = list) }
             } catch (e: IOException) {
-                _searchScreenState.update { SearchState.Error(e.message.toString()) }
+                _searchScreenState.update { SearchState.Fail(e.message.toString()) }
             }
         }
     }
