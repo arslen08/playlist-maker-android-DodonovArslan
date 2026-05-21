@@ -1,7 +1,9 @@
 package com.practicum.playlistmaker.ui.search
 
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,159 +32,181 @@ import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.domain.models.Track
 import com.practicum.playlistmaker.presentation.SearchState
 import com.practicum.playlistmaker.presentation.SearchViewModel
+import androidx.compose.foundation.clickable
 
 @Composable
 fun SearchScreen(
     onBackClick: () -> Unit = {}
 ) {
-    var searchText by remember { mutableStateOf("") }
-
     val viewModel: SearchViewModel = viewModel(factory = SearchViewModel.getViewModelFactory())
+    val screenState by viewModel.searchScreenState.collectAsState()
+    var text by remember { mutableStateOf("") }
 
-    // Запускаем поиск при изменении текста
-    LaunchedEffect(searchText) {
-        viewModel.searchTracks(searchText)
-    }
+    Column(modifier = Modifier.fillMaxSize()) {
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-
+        // Шапка: кнопка назад + заголовок
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, start = 4.dp, end = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             IconButton(onClick = onBackClick) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Назад"
                 )
             }
+            Text(
+                text = "Поиск",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
 
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .background(
-                        color = Color(0xFFE6E8EB),
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Поиск",
-                    tint = Color.Gray
+        // Красивое серое закруглённое поле поиска (как было)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height(40.dp)
+                .background(
+                    color = Color(0xFFE6E8EB),
+                    shape = RoundedCornerShape(8.dp)
                 )
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
 
-                Spacer(modifier = Modifier.width(8.dp))
+            // Кликабельная иконка лупы — запускает поиск
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = "Поиск",
+                tint = Color.Gray,
+                modifier = Modifier
+                    .padding(8.dp)
+                    .clickable {
+                        Log.d("TEST", "search clicked with text='$text'")
+                        viewModel.search(text)
+                    }
+            )
 
-                Box(modifier = Modifier.weight(1f)) {
-                    BasicTextField(
-                        value = searchText,
-                        onValueChange = { searchText = it },
-                        singleLine = true,
-                        textStyle = TextStyle(fontSize = 16.sp, color = Color.Black),
-                        modifier = Modifier.fillMaxWidth()
+            Spacer(modifier = Modifier.width(4.dp))
+
+            Box(modifier = Modifier.weight(1f)) {
+                BasicTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 16.sp, color = Color.Black),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (text.isEmpty()) {
+                    Text(text = "Поиск", color = Color.Gray, fontSize = 16.sp)
+                }
+            }
+
+            if (text.isNotEmpty()) {
+                IconButton(onClick = {
+                    text = ""
+                    viewModel.search("") // вернёмся к Initial или Success([])
+                }) {
+                    Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = "Очистить",
+                        tint = Color.Gray
                     )
-                    if (searchText.isEmpty()) {
-                        Text(text = "Поиск", color = Color.Gray, fontSize = 16.sp)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Контент в зависимости от состояния
+        when (val state = screenState) {
+            is SearchState.Initial -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Введите строку для поиска", color = Color.Gray)
+                }
+            }
+
+            is SearchState.Searching -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            is SearchState.Success -> {
+                val tracks = state.list
+                Log.d("TEST", "rendering ${tracks.size} tracks")
+                if (tracks.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Ничего не найдено", color = Color.Gray)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        items(tracks.size) { index ->
+                            TrackListItem(
+                                track = tracks[index],
+                                onClick = {android.util.Log.d("TEST", "track clicked: ${tracks[index].trackName}")})
+                            HorizontalDivider(thickness = 0.5.dp)
+                        }
                     }
                 }
+            }
 
-                if (searchText.isNotEmpty()) {
-                    IconButton(onClick = { searchText = "" }) {
-                        Icon(
-                            imageVector = Icons.Default.Clear,
-                            contentDescription = "Очистить"
-                        )
-                    }
+            is SearchState.Fail -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Ошибка: ${state.error}", color = Color.Red)
                 }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Список треков из ViewModel
-        TracksScreen(
-            modifier = Modifier.fillMaxSize(),
-            viewModel = viewModel
-        )
-    }
-}
-
-@Composable
-fun TracksScreen(modifier: Modifier, viewModel: SearchViewModel) {
-    val screenState by viewModel.searchScreenState.collectAsState()
-
-    when (val state = screenState) {
-        is SearchState.Initial -> {
-            // Пустое состояние — пока пользователь ничего не ввёл
-        }
-
-        is SearchState.Loading -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        }
-
-        is SearchState.Success -> {
-            val tracks = state.foundList
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(tracks.size) { index ->
-                    TrackListItem(track = tracks[index])
-                    HorizontalDivider(thickness = 0.5.dp)
-                }
-            }
-        }
-
-        is SearchState.Error -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Ошибка: ${state.error}", color = Color.Red)
             }
         }
     }
 }
 
 @Composable
-fun TrackListItem(track: Track) {
+fun TrackListItem(track: Track, onClick: () -> Unit = {}) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_music),
-            contentDescription = "Трек ${track.trackName}"
+            contentDescription = "Трек ${track.trackName}",
+            modifier = Modifier.size(48.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.Start
         ) {
-            Text(track.trackName, fontWeight = FontWeight.Bold)
-            Text(track.artistName)
+            Text(track.trackName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(track.artistName, color = Color.Gray, fontSize = 14.sp)
         }
-        Column(
-            modifier = Modifier.width(60.dp),
-            horizontalAlignment = Alignment.End
-        ) {
-            Text(track.trackTime)
-        }
+        Text(
+            text = track.trackTime,
+            color = Color.Gray,
+            fontSize = 14.sp
+        )
     }
 }
 
