@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainScreen(
     onNavigateToSearch: () -> Unit = {},
-    onNavigateToSettings: () -> Unit = {}
+    onNavigateToPlaylists: () -> Unit = {},
+    onNavigateToFavorites: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -61,16 +62,16 @@ fun MainScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            MainButton(text = "Поиск", iconRes = R.drawable.ic_search) {
+            MainButton(text = "Songs", iconRes = R.drawable.ic_search) {
                 onNavigateToSearch()
             }
 
-            MainButton(text = "Плейлисты", iconRes = R.drawable.ic_playlist) { }
+            MainButton(text = "Playlists", iconRes = R.drawable.ic_playlist) {
+                onNavigateToPlaylists()
+            }
 
-            MainButton(text = "Избранное", iconRes = R.drawable.ic_favorite) { }
-
-            MainButton(text = "Настройки", iconRes = R.drawable.ic_settings) {
-                onNavigateToSettings()
+            MainButton(text = "Favorites", iconRes = R.drawable.ic_favorite) {
+                onNavigateToFavorites()
             }
         }
     }

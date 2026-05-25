@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Playlist Maker</string>
 
+    <!-- Settings -->
     <string name="settings_title">Настройки</string>
     <string name="dark_theme">Тёмная тема</string>
     <string name="share_app">Поделиться приложением</string>
@@ -15,4 +16,13 @@
     <string name="email_body">Спасибо разработчикам и разработчицам за крутое приложение!</string>
 
     <string name="offer_url">https://yandex.ru/legal/practicum_offer/</string>
+
+    <!-- Search screen -->
+    <string name="songs">Треки</string>
+    <string name="search_icon">Иконка поиска</string>
+    <string name="search_songs_placeholder">Поиск</string>
+    <string name="clear_search">Очистить поиск</string>
+    <string name="search_placeholder">Введите строку для поиска</string>
+    <string name="no_songs_found">Ничего не найдено</string>
+    <string name="error">Ошибка</string>
 </resources>

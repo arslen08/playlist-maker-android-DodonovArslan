@@ -1,9 +1,11 @@
 package com.practicum.playlistmaker.ui.search
 
-import android.util.Log
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -20,31 +23,54 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.domain.models.Track
+import com.practicum.playlistmaker.domain.models.Word
 import com.practicum.playlistmaker.presentation.SearchState
 import com.practicum.playlistmaker.presentation.SearchViewModel
-import androidx.compose.foundation.clickable
 
 @Composable
 fun SearchScreen(
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onTrackClick: (Long) -> Unit = {},
 ) {
     val viewModel: SearchViewModel = viewModel(factory = SearchViewModel.getViewModelFactory())
     val screenState by viewModel.searchScreenState.collectAsState()
+
+    var historyList by remember { mutableStateOf<List<Word>>(emptyList()) }
     var text by remember { mutableStateOf("") }
+    var isFocused by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(text) {
+        viewModel.updateQuery(text)
+    }
+
+    LaunchedEffect(screenState) {
+        if (screenState is SearchState.Success) {
+            focusManager.clearFocus()
+            historyList = viewModel.getHistoryList()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        historyList = viewModel.getHistoryList()
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
 
-        // Шапка: кнопка назад + заголовок
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -57,14 +83,9 @@ fun SearchScreen(
                     contentDescription = "Назад"
                 )
             }
-            Text(
-                text = "Поиск",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Text("Поиск", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
 
-        // Красивое серое закруглённое поле поиска (как было)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -78,17 +99,11 @@ fun SearchScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            // Кликабельная иконка лупы — запускает поиск
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "Поиск",
                 tint = Color.Gray,
-                modifier = Modifier
-                    .padding(8.dp)
-                    .clickable {
-                        Log.d("TEST", "search clicked with text='$text'")
-                        viewModel.search(text)
-                    }
+                modifier = Modifier.padding(8.dp)
             )
 
             Spacer(modifier = Modifier.width(4.dp))
@@ -99,17 +114,22 @@ fun SearchScreen(
                     onValueChange = { text = it },
                     singleLine = true,
                     textStyle = TextStyle(fontSize = 16.sp, color = Color.Black),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { focusState ->
+                            isFocused = focusState.isFocused
+                        }
                 )
                 if (text.isEmpty()) {
-                    Text(text = "Поиск", color = Color.Gray, fontSize = 16.sp)
+                    Text("Поиск", color = Color.Gray, fontSize = 16.sp)
                 }
             }
 
             if (text.isNotEmpty()) {
                 IconButton(onClick = {
                     text = ""
-                    viewModel.search("") // вернёмся к Initial или Success([])
+                    viewModel.clearSearch()
                 }) {
                     Icon(
                         imageVector = Icons.Default.Clear,
@@ -122,70 +142,83 @@ fun SearchScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Контент в зависимости от состояния
+        if (isFocused && text.isEmpty() && historyList.isNotEmpty()) {
+            HistoryRequests(
+                historyList = historyList,
+                onClick = { word -> text = word.word },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
+
         when (val state = screenState) {
             is SearchState.Initial -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Введите строку для поиска", color = Color.Gray)
+                if (text.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Введите строку для поиска", color = Color.Gray)
+                    }
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
             }
 
             is SearchState.Searching -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
 
             is SearchState.Success -> {
-                val tracks = state.list
-                Log.d("TEST", "rendering ${tracks.size} tracks")
+                val tracks = state.foundList
                 if (tracks.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("Ничего не найдено", color = Color.Gray)
                     }
                 } else {
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(vertical = 8.dp)
                     ) {
                         items(tracks.size) { index ->
                             TrackListItem(
                                 track = tracks[index],
-                                onClick = {android.util.Log.d("TEST", "track clicked: ${tracks[index].trackName}")})
-                            HorizontalDivider(thickness = 0.5.dp)
+                                onClick = { onTrackClick(tracks[index].id) }
+                            )
                         }
                     }
                 }
             }
 
             is SearchState.Fail -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Ошибка: ${state.error}", color = Color.Red)
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Ошибка", color = Color.Red)
+                        Text(state.error, color = Color.Red, fontSize = 12.sp)
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TrackListItem(track: Track, onClick: () -> Unit = {}) {
+fun TrackListItem(
+    track: Track,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .combinedClickable(
+                onClick = { onClick() },
+                onLongClick = { onLongClick?.invoke() }
+            )
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -202,21 +235,47 @@ fun TrackListItem(track: Track, onClick: () -> Unit = {}) {
             Text(track.trackName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text(track.artistName, color = Color.Gray, fontSize = 14.sp)
         }
-        Text(
-            text = track.trackTime,
-            color = Color.Gray,
-            fontSize = 14.sp
-        )
+        Text(text = track.trackTime, color = Color.Gray, fontSize = 14.sp)
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-fun PreviewTrackListItem() {
-    val track = Track(
-        trackName = "Владивосток 2000",
-        artistName = "Мумий Тролль",
-        trackTime = "2:38"
-    )
-    TrackListItem(track)
+fun HistoryRequests(
+    historyList: List<Word>,
+    onClick: (Word) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(max = 200.dp)
+            .border(
+                width = 1.dp,
+                color = Color.LightGray,
+                shape = RoundedCornerShape(8.dp)
+            )
+    ) {
+        items(historyList.size) { index ->
+            val item = historyList[index]
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onClick(item) }
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.History,
+                    contentDescription = null,
+                    tint = Color.Gray,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(text = item.word, fontSize = 15.sp)
+            }
+            if (item != historyList.last()) {
+                HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
+            }
+        }
+    }
 }
