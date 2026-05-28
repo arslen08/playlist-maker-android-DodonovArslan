@@ -2,9 +2,9 @@ package com.practicum.playlistmaker.ui.settings
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -29,22 +29,12 @@ fun SettingsScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
-
-    val backgroundColor = if (darkThemeEnabled) Color(0xFF1A1B22) else Color.White
-    val textColor = if (darkThemeEnabled) Color.White else Color(0xFF1C1B1F)
-    val iconTint = if (darkThemeEnabled) Color.White else Color(0xFF1C1B1F)
-    val dividerColor = if (darkThemeEnabled) Color(0xFF404040) else Color(0xFFE6E6E6)
-
-    val shareText = stringResource(R.string.share_text)
-    val email = stringResource(R.string.email)
-    val emailSubject = stringResource(R.string.email_subject)
-    val emailBody = stringResource(R.string.email_body)
-    val offerUrl = stringResource(R.string.offer_url)
+    val colorScheme = MaterialTheme.colorScheme
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(backgroundColor)
+            .background(colorScheme.background)
     ) {
         TopAppBar(
             title = {
@@ -52,7 +42,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_title),
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Medium,
-                    color = textColor
+                    color = colorScheme.onBackground
                 )
             },
             navigationIcon = {
@@ -60,12 +50,12 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Назад",
-                        tint = textColor
+                        tint = colorScheme.onBackground
                     )
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = backgroundColor
+                containerColor = colorScheme.background
             )
         )
 
@@ -78,27 +68,26 @@ fun SettingsScreen(
             Text(
                 text = stringResource(R.string.dark_theme),
                 fontSize = 16.sp,
-                color = textColor,
+                color = colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
             )
             Switch(
                 checked = darkThemeEnabled,
-                onCheckedChange = { onToggleTheme(it) },
+                onCheckedChange = onToggleTheme,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
-                    checkedTrackColor = Color(0xFF3772E7),
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
                     uncheckedThumbColor = Color.White,
                     uncheckedTrackColor = Color(0xFFAEAFB4)
                 )
             )
         }
 
-        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+        HorizontalDivider(color = colorScheme.outlineVariant, thickness = 0.5.dp)
 
+        val shareText = context.getString(R.string.share_text)
         SettingsItem(
             text = stringResource(R.string.share_app),
-            textColor = textColor,
-            iconTint = iconTint,
             onClick = {
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -108,12 +97,13 @@ fun SettingsScreen(
             }
         )
 
-        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+        HorizontalDivider(color = colorScheme.outlineVariant, thickness = 0.5.dp)
 
+        val email = context.getString(R.string.email)
+        val emailSubject = context.getString(R.string.email_subject)
+        val emailBody = context.getString(R.string.email_body)
         SettingsItem(
             text = stringResource(R.string.support),
-            textColor = textColor,
-            iconTint = iconTint,
             onClick = {
                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                     data = Uri.parse("mailto:")
@@ -125,27 +115,24 @@ fun SettingsScreen(
             }
         )
 
-        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+        HorizontalDivider(color = colorScheme.outlineVariant, thickness = 0.5.dp)
 
+        val offerUrl = context.getString(R.string.offer_url)
         SettingsItem(
             text = stringResource(R.string.agreement),
-            textColor = textColor,
-            iconTint = iconTint,
             onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(offerUrl))
                 context.startActivity(intent)
             }
         )
 
-        HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+        HorizontalDivider(color = colorScheme.outlineVariant, thickness = 0.5.dp)
     }
 }
 
 @Composable
 fun SettingsItem(
     text: String,
-    textColor: Color,
-    iconTint: Color,
     onClick: () -> Unit
 ) {
     Row(
@@ -158,13 +145,13 @@ fun SettingsItem(
         Text(
             text = text,
             fontSize = 16.sp,
-            color = textColor,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f)
         )
         Icon(
             imageVector = ImageVector.vectorResource(id = R.drawable.ic_arrow_forward),
             contentDescription = null,
-            tint = iconTint
+            tint = MaterialTheme.colorScheme.onBackground
         )
     }
 }

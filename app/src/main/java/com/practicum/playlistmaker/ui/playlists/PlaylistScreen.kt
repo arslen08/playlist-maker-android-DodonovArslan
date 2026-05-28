@@ -1,22 +1,21 @@
 package com.practicum.playlistmaker.ui.playlists
 
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -30,6 +29,7 @@ import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.domain.models.Track
 import com.practicum.playlistmaker.presentation.PlaylistViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistScreen(
     playlistId: Long,
@@ -42,50 +42,111 @@ fun PlaylistScreen(
     )
     val playlist by viewModel.playlist.collectAsState()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    // Состояние для диалога подтверждения удаления
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var trackToDelete by remember { mutableStateOf<Track?>(null) }
 
-        // Шапка
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.LightGray.copy(alpha = 0.2f))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Назад",
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .size(32.dp)
                     .clickable { onBackClick() }
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Плейлист", fontSize = 22.sp)
+            Text(
+                "Плейлист",
+                fontSize = 22.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
 
         val pl = playlist
         if (pl == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Плейлист не найден", color = Color.Gray)
+                Text(
+                    "Плейлист не найден",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             return
         }
 
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(pl.name, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Box(
+                modifier = Modifier
+                    .size(205.dp)
+                    .align(Alignment.CenterHorizontally)
+            ) {
+                if (!pl.coverImageUri.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(Uri.parse(pl.coverImageUri))
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = pl.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_music),
+                        contentDescription = "Обложка",
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                pl.name,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
             if (pl.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(pl.description, fontSize = 14.sp, color = Color.Gray)
+                Text(
+                    pl.description,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text("${pl.tracks.size} tracks", fontSize = 13.sp, color = Color.Gray)
+            Text(
+                "${pl.tracks.size} tracks",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
         }
 
-        HorizontalDivider(thickness = 0.5.dp)
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         if (pl.tracks.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("В плейлисте пока нет треков", color = Color.Gray)
+                Text(
+                    "В плейлисте пока нет треков",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         } else {
             LazyColumn(
@@ -94,26 +155,63 @@ fun PlaylistScreen(
                     .padding(horizontal = 16.dp)
             ) {
                 items(pl.tracks.size) { index ->
+                    val track = pl.tracks[index]
                     PlaylistTrackItem(
-                        track = pl.tracks[index],
-                        onClick = { onTrackClick(pl.tracks[index].id) }
+                        track = track,
+                        onClick = { onTrackClick(track.id) },
+                        onLongClick = {
+                            trackToDelete = track
+                            showDeleteDialog = true
+                        }
                     )
-                    HorizontalDivider(thickness = 0.5.dp)
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
                 }
             }
         }
+    }
+
+    // Диалог подтверждения удаления
+    if (showDeleteDialog && trackToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Удалить трек") },
+            text = { Text("Вы уверены, что хотите удалить трек \"${trackToDelete?.trackName}\" из плейлиста?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        trackToDelete?.let { viewModel.removeTrackFromPlaylist(it) }
+                        showDeleteDialog = false
+                        trackToDelete = null
+                    }
+                ) {
+                    Text("Удалить", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 }
 
 @Composable
 fun PlaylistTrackItem(
     track: Track,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .combinedClickable(
+                onClick = { onClick() },
+                onLongClick = { onLongClick() }
+            )
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -133,9 +231,24 @@ fun PlaylistTrackItem(
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(track.trackName, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-            Text(track.artistName, color = Color.Gray, fontSize = 14.sp, maxLines = 1)
+            Text(
+                track.trackName,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                maxLines = 1,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                track.artistName,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                maxLines = 1
+            )
         }
-        Text(track.trackTime, color = Color.Gray, fontSize = 14.sp)
+        Text(
+            track.trackTime,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 14.sp
+        )
     }
 }
