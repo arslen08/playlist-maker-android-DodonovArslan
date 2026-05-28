@@ -17,10 +17,9 @@ class PlaylistsRepositoryImpl(
     private val tracksDao = database.tracksDao()
 
     override fun getAllPlaylists(): Flow<List<Playlist>> {
-        // Комбинируем плейлисты и все треки, чтобы пересчитать содержимое
         return combine(
             playlistsDao.getAllPlaylists(),
-            tracksDao.getFavoriteTracks() // триггер для пересчёта (можно любой Flow)
+            tracksDao.getFavoriteTracks() // триггер для пересчёта
         ) { playlists, _ ->
             playlists.map { it.toPlaylist() }
         }
@@ -35,9 +34,9 @@ class PlaylistsRepositoryImpl(
         }
     }
 
-    override suspend fun addNewPlaylist(name: String, description: String) {
+    override suspend fun addNewPlaylist(name: String, description: String, coverImageUri: String?) {
         playlistsDao.insertPlaylist(
-            PlaylistEntity(name = name, description = description)
+            PlaylistEntity(name = name, description = description, coverImageUri = coverImageUri)
         )
     }
 

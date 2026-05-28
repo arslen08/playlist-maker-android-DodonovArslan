@@ -22,14 +22,15 @@ class MyApplication : Application() {
             applicationContext,
             AppDatabase::class.java,
             "playlists_maker"
-        ).build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_1_2)  // добавляем миграцию
+            .build()
     }
 
     val searchHistoryPreferences: SearchHistoryPreferences by lazy {
         SearchHistoryPreferences(dataStore)
     }
 
-    // Кеш последних найденных треков (iTunes) — чтобы TrackDetails мог их подтянуть
     val searchedTracksCache = mutableMapOf<Long, Track>()
 
     fun cacheTracks(tracks: List<Track>) {

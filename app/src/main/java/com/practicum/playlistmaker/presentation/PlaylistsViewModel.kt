@@ -12,6 +12,8 @@ import com.practicum.playlistmaker.domain.api.PlaylistsRepository
 import com.practicum.playlistmaker.domain.models.Playlist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class PlaylistsViewModel(
@@ -20,9 +22,19 @@ class PlaylistsViewModel(
 
     val playlists: Flow<List<Playlist>> = playlistsRepository.getAllPlaylists()
 
+    // Состояние для URI обложки нового плейлиста
+    private val _coverImageUri = MutableStateFlow<String?>(null)
+    val coverImageUri = _coverImageUri.asStateFlow()
+
+    fun setCoverImageUri(uri: String?) {
+        _coverImageUri.value = uri
+    }
+
     fun createNewPlaylist(name: String, description: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            playlistsRepository.addNewPlaylist(name, description)
+            playlistsRepository.addNewPlaylist(name, description, _coverImageUri.value)
+            // Сбрасываем URI после сохранения
+            _coverImageUri.value = null
         }
     }
 

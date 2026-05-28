@@ -10,18 +10,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,25 +39,32 @@ fun TrackDetailsScreen(
     var showBottomSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
 
-    Column(modifier = Modifier.fillMaxSize()) {
-
-        // Шапка
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.LightGray.copy(alpha = 0.2f))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Назад",
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .size(32.dp)
                     .clickable { onBackClick() }
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Track", fontSize = 22.sp)
+            Text(
+                "Трек",
+                fontSize = 22.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
 
         if (track == null) {
@@ -75,7 +72,10 @@ fun TrackDetailsScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Трек не найден", color = Color.Gray)
+                Text(
+                    "Трек не найден",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             return
         }
@@ -88,7 +88,6 @@ fun TrackDetailsScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             Image(
                 painter = painterResource(id = R.drawable.ic_music),
                 contentDescription = t.trackName,
@@ -97,26 +96,36 @@ fun TrackDetailsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text(t.trackName, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Text(
+                t.trackName,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(t.artistName, color = Color.Gray, fontSize = 16.sp)
+            Text(
+                t.artistName,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 16.sp
+            )
             Spacer(modifier = Modifier.height(8.dp))
-            Text("Длительность: ${t.trackTime}", fontSize = 14.sp)
+            Text(
+                "Длительность: ${t.trackTime}",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Кнопки действий
             Row(
                 horizontalArrangement = Arrangement.spacedBy(48.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
-                // Избранное
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = if (t.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = "Избранное",
-                        tint = if (t.favorite) Color.Red else Color.Gray,
+                        tint = if (t.favorite) Color.Red else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .size(40.dp)
                             .clickable { viewModel.toggleFavorite() }
@@ -125,22 +134,25 @@ fun TrackDetailsScreen(
                     Text(
                         if (t.favorite) "В избранном" else "В избранное",
                         fontSize = 12.sp,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                // Добавить в плейлист
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = Icons.Filled.Add,
                         contentDescription = "Добавить в плейлист",
-                        tint = Color.Gray,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .size(40.dp)
                             .clickable { showBottomSheet = true }
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("В плейлист", fontSize = 12.sp, color = Color.Gray)
+                    Text(
+                        "В плейлист",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -150,17 +162,17 @@ fun TrackDetailsScreen(
                 Text(
                     "Добавлено в: ${pl?.name ?: "—"}",
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
 
-    // BottomSheet со списком плейлистов
     if (showBottomSheet) {
         ModalBottomSheet(
             onDismissRequest = { showBottomSheet = false },
-            sheetState = sheetState
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -170,14 +182,15 @@ fun TrackDetailsScreen(
                 Text(
                     "Выберите плейлист",
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (playlists.isEmpty()) {
                     Text(
                         "У вас пока нет плейлистов. Создайте плейлист на экране Playlists.",
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                 } else {
@@ -205,15 +218,22 @@ fun TrackDetailsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
-                                    Text(pl.name, fontSize = 16.sp)
+                                    Text(
+                                        pl.name,
+                                        fontSize = 16.sp,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
                                     Text(
                                         "${pl.tracks.size} tracks",
                                         fontSize = 12.sp,
-                                        color = Color.Gray
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                            HorizontalDivider(thickness = 0.5.dp)
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
                         }
                     }
                 }
