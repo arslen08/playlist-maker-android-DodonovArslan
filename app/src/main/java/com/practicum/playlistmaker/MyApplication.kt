@@ -12,7 +12,7 @@ class MyApplication : Application() {
 
     fun provideTracksRepository(): TracksRepository {
         return TracksRepositoryImpl(
-            networkClient = RetrofitNetworkClient(), // был Storage(), теперь без параметров
+            networkClient = RetrofitNetworkClient(),
             database = database
         )
     }

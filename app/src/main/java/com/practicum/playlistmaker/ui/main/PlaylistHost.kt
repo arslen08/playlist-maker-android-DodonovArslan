@@ -69,7 +69,7 @@ fun PlaylistHost(
         composable(Screen.PLAYLISTS.route) {
             PlaylistsScreen(
                 onAddNewPlaylist = { navigateToNewPlaylist(navController) },
-                onPlaylistClick = { playlistId -> navigateToPlaylist(navController, playlistId) },
+                onPlaylistClick = { playlistId -> navigateToPlaylistScreen(navController, playlistId) },
                 onBackClick = { navigateBack(navController) }
             )
         }
@@ -100,44 +100,15 @@ fun PlaylistHost(
         }
 
         composable(
-            route = Screen.PLAYLIST_DETAILS.route,
+            route = Screen.PLAYLIST_SCREEN.route,
             arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: 0L
             PlaylistScreen(
                 playlistId = playlistId,
-                navigateToTrack = { trackId -> navigateToTrackDetails(navController, trackId) },
+                onTrackClick = { trackId -> navigateToTrackDetails(navController, trackId) },
                 onBackClick = { navigateBack(navController) }
             )
-        }
-    }
-}
-
-@Composable
-fun PlaceholderScreen(
-    title: String,
-    onBackClick: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.LightGray.copy(alpha = 0.2f))
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Назад",
-                modifier = Modifier
-                    .size(32.dp)
-                    .clickable { onBackClick() }
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = title, fontSize = 24.sp)
-        }
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Экран $title — в разработке", color = Color.Gray)
         }
     }
 }
@@ -162,8 +133,8 @@ private fun navigateToTrackDetails(navController: NavController, trackId: Long) 
     navController.navigate("track_details/$trackId")
 }
 
-private fun navigateToPlaylist(navController: NavController, playlistId: Long) {
-    navController.navigate("playlist_details/$playlistId")
+private fun navigateToPlaylistScreen(navController: NavController, playlistId: Long) {
+    navController.navigate("playlist_screen/$playlistId")
 }
 
 private fun navigateBack(navController: NavController) {

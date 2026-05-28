@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 @OptIn(FlowPreview::class)
 class SearchViewModel(
@@ -32,7 +31,7 @@ class SearchViewModel(
     private val _searchScreenState = MutableStateFlow<SearchState>(SearchState.Initial)
     val searchScreenState = _searchScreenState.asStateFlow()
 
-    private var lastRequest = ""
+    private var lastQuery: String = ""
 
     init {
         viewModelScope.launch {
@@ -52,29 +51,35 @@ class SearchViewModel(
     }
 
     private fun performSearch(request: String) {
-        lastRequest = request
+        lastQuery = request
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _searchScreenState.update { SearchState.Searching }
                 searchHistoryRepository.addToHistory(Word(word = request))
                 val list = tracksRepository.searchTracks(expression = request)
                 database.cacheSearchedTracks(list)
-                _searchScreenState.update { SearchState.Success(foundList = list) }
-            } catch (e: IOException) {
+                if (list.isEmpty()) {
+                    _searchScreenState.update { SearchState.Empty }
+                } else {
+                    _searchScreenState.update { SearchState.Success(foundList = list) }
+                }
+            } catch (e: Exception) {
                 _searchScreenState.update { SearchState.Fail(e.message ?: "Ошибка сети") }
             }
         }
     }
 
-    fun retryLastSearch() {
-        if (lastRequest.isNotEmpty()) {
-            performSearch(lastRequest)
+    // Кнопка "Обновить" — повторяет последний запрос
+    fun retry() {
+        if (lastQuery.isNotEmpty()) {
+            performSearch(lastQuery)
         }
     }
 
     fun clearSearch() {
         _searchScreenState.update { SearchState.Initial }
         _searchQuery.value = ""
+        lastQuery = ""
     }
 
     fun getHistoryList(): List<Word> = searchHistoryRepository.getHistoryRequests()

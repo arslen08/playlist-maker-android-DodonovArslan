@@ -1,12 +1,14 @@
 package com.practicum.playlistmaker.data
 
 import com.practicum.playlistmaker.data.db.DatabaseMock
-import com.practicum.playlistmaker.data.dto.ITunesSearchResponse
-import com.practicum.playlistmaker.data.dto.ITunesTrackDto
+import com.practicum.playlistmaker.data.dto.TrackDto
 import com.practicum.playlistmaker.data.dto.TracksSearchRequest
+import com.practicum.playlistmaker.data.dto.TracksSearchResponse
 import com.practicum.playlistmaker.domain.api.TracksRepository
 import com.practicum.playlistmaker.domain.models.Track
 import kotlinx.coroutines.flow.Flow
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class TracksRepositoryImpl(
     private val networkClient: NetworkClient,
@@ -15,15 +17,18 @@ class TracksRepositoryImpl(
 
     override suspend fun searchTracks(expression: String): List<Track> {
         val response = networkClient.doRequest(TracksSearchRequest(expression))
-        return if (response.resultCode == 200 && response is ITunesSearchResponse) {
-            response.results.mapNotNull { mapToTrack(it) }
+        if (response.resultCode == 200) {
+            return (response as TracksSearchResponse).results
+                .filter { it.trackName != null && it.artistName != null }
+                .map { mapToTrack(it) }
         } else {
-            emptyList()
+            // Пробрасываем ошибку, чтобы ViewModel показал плейсхолдер ошибки
+            throw java.io.IOException(response.errorMessage.ifEmpty { "Server error: ${response.resultCode}" })
         }
     }
 
     override suspend fun getAllTracks(): List<Track> {
-        return searchTracks("")
+        return emptyList()
     }
 
     override fun getTrackByNameAndArtist(track: Track): Flow<Track?> {
@@ -46,19 +51,16 @@ class TracksRepositoryImpl(
         database.insertTrack(track.copy(favorite = isFavorite))
     }
 
-    private fun mapToTrack(dto: ITunesTrackDto): Track? {
-        val trackName = dto.trackName ?: return null
-        val artistName = dto.artistName ?: return null
-        val trackTimeMillis = dto.trackTimeMillis ?: 0
-        val seconds = trackTimeMillis / 1000
-        val minutes = seconds / 60
-        val trackTime = "%02d:%02d".format(minutes, seconds % 60)
+    private fun mapToTrack(dto: TrackDto): Track {
+        val trackTime = SimpleDateFormat("mm:ss", Locale.getDefault())
+            .format(dto.trackTimeMillis)
         return Track(
             id = dto.id,
-            trackName = trackName,
-            artistName = artistName,
+            trackName = dto.trackName ?: "",
+            artistName = dto.artistName ?: "",
             trackTime = trackTime,
-            image = dto.artworkUrl100 ?: "",
+            image = dto.image ?: "",
+            previewUrl = dto.previewUrl ?: "",
             favorite = false,
             playlistId = 0
         )

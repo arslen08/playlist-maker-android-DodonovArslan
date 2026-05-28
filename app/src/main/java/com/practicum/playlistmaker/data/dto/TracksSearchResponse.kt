@@ -1,6 +1,6 @@
 package com.practicum.playlistmaker.data.dto
 
-data class ITunesSearchResponse(
+data class TracksSearchResponse(
     val resultCount: Int,
-    val results: List<ITunesTrackDto>
+    val results: List<TrackDto>,
 ) : BaseResponse()
