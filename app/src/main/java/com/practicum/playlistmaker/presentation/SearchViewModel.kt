@@ -8,8 +8,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.practicum.playlistmaker.MyApplication
 import com.practicum.playlistmaker.data.SearchHistoryRepositoryImpl
-import com.practicum.playlistmaker.data.db.DatabaseMock
 import com.practicum.playlistmaker.domain.api.TracksRepository
+import com.practicum.playlistmaker.domain.models.Track
 import com.practicum.playlistmaker.domain.models.Word
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 class SearchViewModel(
     private val tracksRepository: TracksRepository,
     private val searchHistoryRepository: SearchHistoryRepositoryImpl,
-    private val database: DatabaseMock,
+    private val cacheTracks: (List<Track>) -> Unit,
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -57,7 +57,7 @@ class SearchViewModel(
                 _searchScreenState.update { SearchState.Searching }
                 searchHistoryRepository.addToHistory(Word(word = request))
                 val list = tracksRepository.searchTracks(expression = request)
-                database.cacheSearchedTracks(list)
+                cacheTracks(list)
                 if (list.isEmpty()) {
                     _searchScreenState.update { SearchState.Empty }
                 } else {
@@ -69,11 +69,8 @@ class SearchViewModel(
         }
     }
 
-    // Кнопка "Обновить" — повторяет последний запрос
     fun retry() {
-        if (lastQuery.isNotEmpty()) {
-            performSearch(lastQuery)
-        }
+        if (lastQuery.isNotEmpty()) performSearch(lastQuery)
     }
 
     fun clearSearch() {
@@ -82,7 +79,7 @@ class SearchViewModel(
         lastQuery = ""
     }
 
-    fun getHistoryList(): List<Word> = searchHistoryRepository.getHistoryRequests()
+    suspend fun getHistoryList(): List<Word> = searchHistoryRepository.getHistoryRequests()
 
     companion object {
         fun getViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
@@ -90,8 +87,8 @@ class SearchViewModel(
                 val myApp = this[APPLICATION_KEY] as MyApplication
                 SearchViewModel(
                     tracksRepository = myApp.provideTracksRepository(),
-                    searchHistoryRepository = SearchHistoryRepositoryImpl(myApp.database),
-                    database = myApp.database
+                    searchHistoryRepository = SearchHistoryRepositoryImpl(myApp.searchHistoryPreferences),
+                    cacheTracks = { tracks -> myApp.cacheTracks(tracks) }
                 )
             }
         }

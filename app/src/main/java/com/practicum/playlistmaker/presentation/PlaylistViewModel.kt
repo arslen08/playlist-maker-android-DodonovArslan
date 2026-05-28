@@ -24,9 +24,8 @@ class PlaylistViewModel(
 
     init {
         viewModelScope.launch {
-            // getAllPlaylists, чтобы подтянуть актуальные треки плейлиста
-            playlistsRepository.getAllPlaylists().collect { list ->
-                _playlist.value = list.find { it.id == playlistId }
+            playlistsRepository.getPlaylist(playlistId).collect { pl ->
+                _playlist.value = pl
             }
         }
     }
