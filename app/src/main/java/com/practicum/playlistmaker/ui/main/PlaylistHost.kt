@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.practicum.playlistmaker.ui.favorites.FavoritesScreen
 import com.practicum.playlistmaker.ui.playlists.NewPlaylistScreen
+import com.practicum.playlistmaker.ui.playlists.PlaylistScreen
 import com.practicum.playlistmaker.ui.playlists.PlaylistsScreen
 import com.practicum.playlistmaker.ui.search.SearchScreen
 import com.practicum.playlistmaker.ui.settings.SettingsScreen
@@ -68,7 +69,7 @@ fun PlaylistHost(
         composable(Screen.PLAYLISTS.route) {
             PlaylistsScreen(
                 onAddNewPlaylist = { navigateToNewPlaylist(navController) },
-                onPlaylistClick = { /* пока заглушка */ },
+                onPlaylistClick = { playlistId -> navigateToPlaylist(navController, playlistId) },
                 onBackClick = { navigateBack(navController) }
             )
         }
@@ -97,6 +98,18 @@ fun PlaylistHost(
                 onBackClick = { navigateBack(navController) }
             )
         }
+
+        composable(
+            route = Screen.PLAYLIST_DETAILS.route,
+            arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: 0L
+            PlaylistScreen(
+                playlistId = playlistId,
+                navigateToTrack = { trackId -> navigateToTrackDetails(navController, trackId) },
+                onBackClick = { navigateBack(navController) }
+            )
+        }
     }
 }
 
@@ -106,7 +119,6 @@ fun PlaceholderScreen(
     onBackClick: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -124,7 +136,6 @@ fun PlaceholderScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = title, fontSize = 24.sp)
         }
-
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Экран $title — в разработке", color = Color.Gray)
         }
@@ -149,6 +160,10 @@ private fun navigateToNewPlaylist(navController: NavController) {
 
 private fun navigateToTrackDetails(navController: NavController, trackId: Long) {
     navController.navigate("track_details/$trackId")
+}
+
+private fun navigateToPlaylist(navController: NavController, playlistId: Long) {
+    navController.navigate("playlist_details/$playlistId")
 }
 
 private fun navigateBack(navController: NavController) {

@@ -1,7 +1,6 @@
 package com.practicum.playlistmaker
 
 import android.app.Application
-import com.practicum.playlistmaker.creator.Storage
 import com.practicum.playlistmaker.data.TracksRepositoryImpl
 import com.practicum.playlistmaker.data.db.DatabaseMock
 import com.practicum.playlistmaker.data.network.RetrofitNetworkClient
@@ -13,7 +12,7 @@ class MyApplication : Application() {
 
     fun provideTracksRepository(): TracksRepository {
         return TracksRepositoryImpl(
-            networkClient = RetrofitNetworkClient(Storage()),
+            networkClient = RetrofitNetworkClient(), // был Storage(), теперь без параметров
             database = database
         )
     }

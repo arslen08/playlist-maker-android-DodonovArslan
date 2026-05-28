@@ -1,12 +1,11 @@
 package com.practicum.playlistmaker.data
 
 import com.practicum.playlistmaker.data.db.DatabaseMock
-import com.practicum.playlistmaker.data.dto.TrackDto
+import com.practicum.playlistmaker.data.dto.ITunesSearchResponse
+import com.practicum.playlistmaker.data.dto.ITunesTrackDto
 import com.practicum.playlistmaker.data.dto.TracksSearchRequest
-import com.practicum.playlistmaker.data.dto.TracksSearchResponse
 import com.practicum.playlistmaker.domain.api.TracksRepository
 import com.practicum.playlistmaker.domain.models.Track
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
 class TracksRepositoryImpl(
@@ -16,9 +15,8 @@ class TracksRepositoryImpl(
 
     override suspend fun searchTracks(expression: String): List<Track> {
         val response = networkClient.doRequest(TracksSearchRequest(expression))
-        delay(1000)
-        return if (response.resultCode == 200) {
-            (response as TracksSearchResponse).results.map { mapToTrack(it) }
+        return if (response.resultCode == 200 && response is ITunesSearchResponse) {
+            response.results.mapNotNull { mapToTrack(it) }
         } else {
             emptyList()
         }
@@ -48,16 +46,19 @@ class TracksRepositoryImpl(
         database.insertTrack(track.copy(favorite = isFavorite))
     }
 
-    private fun mapToTrack(dto: TrackDto): Track {
-        val seconds = dto.trackTimeMillis / 1000
+    private fun mapToTrack(dto: ITunesTrackDto): Track? {
+        val trackName = dto.trackName ?: return null
+        val artistName = dto.artistName ?: return null
+        val trackTimeMillis = dto.trackTimeMillis ?: 0
+        val seconds = trackTimeMillis / 1000
         val minutes = seconds / 60
-        val trackTime = "%02d".format(minutes) + ":" + "%02d".format(seconds - minutes * 60)
+        val trackTime = "%02d:%02d".format(minutes, seconds % 60)
         return Track(
             id = dto.id,
-            trackName = dto.trackName,
-            artistName = dto.artistName,
+            trackName = trackName,
+            artistName = artistName,
             trackTime = trackTime,
-            image = dto.image,
+            image = dto.artworkUrl100 ?: "",
             favorite = false,
             playlistId = 0
         )

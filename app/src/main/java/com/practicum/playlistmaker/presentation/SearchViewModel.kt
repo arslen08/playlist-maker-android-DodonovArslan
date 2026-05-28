@@ -32,6 +32,8 @@ class SearchViewModel(
     private val _searchScreenState = MutableStateFlow<SearchState>(SearchState.Initial)
     val searchScreenState = _searchScreenState.asStateFlow()
 
+    private var lastRequest = ""
+
     init {
         viewModelScope.launch {
             _searchQuery
@@ -50,17 +52,23 @@ class SearchViewModel(
     }
 
     private fun performSearch(request: String) {
+        lastRequest = request
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _searchScreenState.update { SearchState.Searching }
                 searchHistoryRepository.addToHistory(Word(word = request))
                 val list = tracksRepository.searchTracks(expression = request)
-                // Сохраним найденные треки в кеш — чтобы TrackDetails мог их подтянуть
                 database.cacheSearchedTracks(list)
                 _searchScreenState.update { SearchState.Success(foundList = list) }
             } catch (e: IOException) {
-                _searchScreenState.update { SearchState.Fail(e.message.toString()) }
+                _searchScreenState.update { SearchState.Fail(e.message ?: "Ошибка сети") }
             }
+        }
+    }
+
+    fun retryLastSearch() {
+        if (lastRequest.isNotEmpty()) {
+            performSearch(lastRequest)
         }
     }
 
