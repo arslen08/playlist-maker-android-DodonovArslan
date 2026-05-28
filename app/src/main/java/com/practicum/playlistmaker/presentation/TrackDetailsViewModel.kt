@@ -8,9 +8,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.practicum.playlistmaker.MyApplication
 import com.practicum.playlistmaker.data.PlaylistsRepositoryImpl
-import com.practicum.playlistmaker.data.db.DatabaseMock
+import com.practicum.playlistmaker.data.TracksRepositoryImpl
 import com.practicum.playlistmaker.domain.api.PlaylistsRepository
-import com.practicum.playlistmaker.domain.api.TracksRepository
 import com.practicum.playlistmaker.domain.models.Playlist
 import com.practicum.playlistmaker.domain.models.Track
 import kotlinx.coroutines.Dispatchers
@@ -21,9 +20,9 @@ import kotlinx.coroutines.launch
 
 class TrackDetailsViewModel(
     private val trackId: Long,
-    private val tracksRepository: TracksRepository,
+    private val tracksRepository: TracksRepositoryImpl,
     private val playlistsRepository: PlaylistsRepository,
-    private val database: DatabaseMock,
+    private val cachedTrack: Track?,
 ) : ViewModel() {
 
     private val _track = MutableStateFlow<Track?>(null)
@@ -33,10 +32,12 @@ class TrackDetailsViewModel(
     val playlists = _playlists.asStateFlow()
 
     init {
-        // Подтягиваем трек из кеша
-        _track.value = database.getCachedTrack(trackId)
+        viewModelScope.launch {
+            // Сначала — актуальное состояние из Room (если трек уже сохранён)
+            val stored = tracksRepository.getStoredTrackById(trackId)
+            _track.value = stored ?: cachedTrack
+        }
 
-        // Подгружаем список плейлистов
         viewModelScope.launch {
             playlistsRepository.getAllPlaylists().collect { list ->
                 _playlists.value = list
@@ -49,7 +50,6 @@ class TrackDetailsViewModel(
         val newStatus = !current.favorite
         viewModelScope.launch(Dispatchers.IO) {
             tracksRepository.updateTrackFavoriteStatus(current, newStatus)
-            // Обновим локальный стейт
             _track.value = current.copy(favorite = newStatus)
         }
     }
@@ -59,8 +59,6 @@ class TrackDetailsViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             tracksRepository.insertTrackToPlaylist(current, playlistId)
             _track.value = current.copy(playlistId = playlistId)
-            // Обновим список плейлистов чтобы количество треков пересчиталось
-            _playlists.value = playlistsRepository.getAllPlaylists().first()
         }
     }
 
@@ -70,9 +68,12 @@ class TrackDetailsViewModel(
                 val myApp = this[APPLICATION_KEY] as MyApplication
                 TrackDetailsViewModel(
                     trackId = trackId,
-                    tracksRepository = myApp.provideTracksRepository(),
+                    tracksRepository = TracksRepositoryImpl(
+                        networkClient = com.practicum.playlistmaker.data.network.RetrofitNetworkClient(),
+                        database = myApp.database
+                    ),
                     playlistsRepository = PlaylistsRepositoryImpl(myApp.database),
-                    database = myApp.database
+                    cachedTrack = myApp.getCachedTrack(trackId)
                 )
             }
         }

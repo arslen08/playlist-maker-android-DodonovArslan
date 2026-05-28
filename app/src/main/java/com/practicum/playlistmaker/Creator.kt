@@ -1,15 +1,5 @@
 package com.practicum.playlistmaker
 
-import com.practicum.playlistmaker.data.TracksRepositoryImpl
-import com.practicum.playlistmaker.data.db.DatabaseMock
-import com.practicum.playlistmaker.data.network.RetrofitNetworkClient
-import com.practicum.playlistmaker.domain.api.TracksRepository
-
-object Creator {
-    fun getTracksRepository(): TracksRepository {
-        return TracksRepositoryImpl(
-            networkClient = RetrofitNetworkClient(),
-            database = DatabaseMock()
-        )
-    }
-}
+// Creator больше не используется напрямую — вся сборка зависимостей идёт через MyApplication.
+// Оставлен пустым для совместимости; можно удалить, если на него нет ссылок.
+object Creator

@@ -12,18 +12,13 @@ import com.practicum.playlistmaker.domain.api.PlaylistsRepository
 import com.practicum.playlistmaker.domain.models.Playlist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 class PlaylistsViewModel(
     private val playlistsRepository: PlaylistsRepository,
 ) : ViewModel() {
 
-    val playlists: Flow<List<Playlist>> = flow {
-        playlistsRepository.getAllPlaylists().collect { list ->
-            emit(list)
-        }
-    }
+    val playlists: Flow<List<Playlist>> = playlistsRepository.getAllPlaylists()
 
     fun createNewPlaylist(name: String, description: String) {
         viewModelScope.launch(Dispatchers.IO) {
