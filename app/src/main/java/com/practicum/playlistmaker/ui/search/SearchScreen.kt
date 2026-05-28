@@ -15,11 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.domain.models.Track
 import com.practicum.playlistmaker.domain.models.Word
@@ -98,16 +95,13 @@ fun SearchScreen(
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "Поиск",
                 tint = Color.Gray,
                 modifier = Modifier.padding(8.dp)
             )
-
             Spacer(modifier = Modifier.width(4.dp))
-
             Box(modifier = Modifier.weight(1f)) {
                 BasicTextField(
                     value = text,
@@ -125,7 +119,6 @@ fun SearchScreen(
                     Text("Поиск", color = Color.Gray, fontSize = 16.sp)
                 }
             }
-
             if (text.isNotEmpty()) {
                 IconButton(onClick = {
                     text = ""
@@ -173,7 +166,14 @@ fun SearchScreen(
                 val tracks = state.foundList
                 if (tracks.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Ничего не найдено", color = Color.Gray)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_not_found),
+                                contentDescription = null
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Ничего не найдено", color = Color.Gray)
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -196,8 +196,16 @@ fun SearchScreen(
             is SearchState.Fail -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Ошибка", color = Color.Red)
-                        Text(state.error, color = Color.Red, fontSize = 12.sp)
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_error),
+                            contentDescription = null
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Проблемы со связью", color = Color.Gray)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = { viewModel.retryLastSearch() }) {
+                            Text("Обновить")
+                        }
                     }
                 }
             }
@@ -222,10 +230,12 @@ fun TrackListItem(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_music),
+        AsyncImage(
+            model = track.image,
             contentDescription = "Трек ${track.trackName}",
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(48.dp),
+            error = painterResource(R.drawable.ic_music),
+            placeholder = painterResource(R.drawable.ic_music)
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(

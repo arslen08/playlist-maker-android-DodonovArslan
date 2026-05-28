@@ -1,6 +1,5 @@
 package com.practicum.playlistmaker
 
-import com.practicum.playlistmaker.creator.Storage
 import com.practicum.playlistmaker.data.TracksRepositoryImpl
 import com.practicum.playlistmaker.data.db.DatabaseMock
 import com.practicum.playlistmaker.data.network.RetrofitNetworkClient
@@ -12,7 +11,7 @@ object Creator {
 
     fun getTracksRepository(): TracksRepository {
         return TracksRepositoryImpl(
-            networkClient = RetrofitNetworkClient(Storage()),
+            networkClient = RetrofitNetworkClient(), // убрали Storage()
             database = DatabaseMock() // отдельная локальная база — для legacy-вызовов
         )
     }

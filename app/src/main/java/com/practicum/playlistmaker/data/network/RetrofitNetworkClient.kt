@@ -1,14 +1,31 @@
 package com.practicum.playlistmaker.data.network
 
-import com.practicum.playlistmaker.creator.Storage
 import com.practicum.playlistmaker.data.NetworkClient
+import com.practicum.playlistmaker.data.dto.BaseResponse
+import com.practicum.playlistmaker.data.dto.ITunesSearchResponse
 import com.practicum.playlistmaker.data.dto.TracksSearchRequest
-import com.practicum.playlistmaker.data.dto.TracksSearchResponse
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.io.IOException
 
-class RetrofitNetworkClient(private val storage: Storage) : NetworkClient {
+class RetrofitNetworkClient : NetworkClient {
 
-    override fun doRequest(request: Any): TracksSearchResponse {
-        val searchList = storage.search((request as TracksSearchRequest).expression)
-        return TracksSearchResponse(searchList).apply { resultCode = 200 }
+    private val iTunesBaseUrl = "https://itunes.apple.com/"
+    private val retrofit = Retrofit.Builder()
+        .baseUrl(iTunesBaseUrl)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+    private val apiService = retrofit.create(ITunesApiService::class.java)
+
+    override suspend fun doRequest(dto: Any): BaseResponse {
+        if (dto !is TracksSearchRequest) {
+            return BaseResponse().apply { resultCode = 400 }
+        }
+        return try {
+            val response = apiService.searchTracks(dto.expression)
+            response.apply { resultCode = 200 }
+        } catch (e: IOException) {
+            BaseResponse().apply { resultCode = 500 }
+        }
     }
 }
