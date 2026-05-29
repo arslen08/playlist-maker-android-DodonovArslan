@@ -15,13 +15,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.presentation.TrackDetailsViewModel
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,10 +93,18 @@ fun TrackDetailsScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_music),
+            // Исправлено: загружаем реальную обложку через Coil
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(t.image)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = t.trackName,
-                modifier = Modifier.size(180.dp)
+                placeholder = painterResource(R.drawable.ic_music),
+                error = painterResource(R.drawable.ic_music),
+                fallback = painterResource(R.drawable.ic_music),
+                modifier = Modifier.size(180.dp),
+                contentScale = ContentScale.Crop
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -211,10 +224,11 @@ fun TrackDetailsScreen(
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_music),
+                                AsyncImage(
+                                    model = pl.coverImageUri?.let { File(it) } ?: R.drawable.ic_music,
                                     contentDescription = null,
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(40.dp),
+                                    contentScale = ContentScale.Crop
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
@@ -224,7 +238,7 @@ fun TrackDetailsScreen(
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
                                     Text(
-                                        "${pl.tracks.size} tracks",
+                                        "${pl.tracksCount} tracks",
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

@@ -6,8 +6,12 @@ import com.practicum.playlistmaker.data.database.toPlaylist
 import com.practicum.playlistmaker.data.database.toTrack
 import com.practicum.playlistmaker.domain.api.PlaylistsRepository
 import com.practicum.playlistmaker.domain.models.Playlist
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 
 class PlaylistsRepositoryImpl(
     database: AppDatabase,
@@ -21,8 +25,13 @@ class PlaylistsRepositoryImpl(
             playlistsDao.getAllPlaylists(),
             tracksDao.getFavoriteTracks() // триггер для пересчёта
         ) { playlists, _ ->
-            playlists.map { it.toPlaylist() }
-        }
+            playlists.map { playlistEntity ->
+                val count = runBlocking(Dispatchers.IO) {
+                    tracksDao.getTracksCountByPlaylist(playlistEntity.id)
+                }
+                playlistEntity.toPlaylist().copy(tracksCount = count)
+            }
+        }.flowOn(Dispatchers.IO)
     }
 
     override fun getPlaylist(playlistId: Long): Flow<Playlist?> {
@@ -30,8 +39,10 @@ class PlaylistsRepositoryImpl(
             playlistsDao.getPlaylistById(playlistId),
             tracksDao.getTracksByPlaylist(playlistId)
         ) { entity, trackEntities ->
-            entity?.toPlaylist(tracks = trackEntities.map { it.toTrack() })
-        }
+            entity?.toPlaylist(tracks = trackEntities.map { it.toTrack() })?.copy(
+                tracksCount = trackEntities.size
+            )
+        }.flowOn(Dispatchers.IO)
     }
 
     override suspend fun addNewPlaylist(name: String, description: String, coverImageUri: String?) {

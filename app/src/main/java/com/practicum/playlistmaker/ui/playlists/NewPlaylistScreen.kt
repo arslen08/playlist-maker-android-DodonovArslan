@@ -26,7 +26,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.practicum.playlistmaker.R
+import com.practicum.playlistmaker.data.utils.ImageSaver
 import com.practicum.playlistmaker.presentation.PlaylistsViewModel
+import java.io.File
 
 @Composable
 fun NewPlaylistScreen(
@@ -43,7 +45,11 @@ fun NewPlaylistScreen(
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let { viewModel.setCoverImageUri(it.toString()) }
+        uri?.let {
+            // Сохраняем копию в локальное хранилище
+            val savedPath = ImageSaver.saveImageToPrivateStorage(context, it)
+            viewModel.setCoverImageUri(savedPath)
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -52,43 +58,89 @@ fun NewPlaylistScreen(
         if (isGranted) imagePickerLauncher.launch("image/*")
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Шапка
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Назад",
                 tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(32.dp).clickable { onBackClick() }
+                modifier = Modifier
+                    .size(32.dp)
+                    .clickable { onBackClick() }
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Новый плейлист", fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+            Text(
+                text = "Новый плейлист",
+                fontSize = 22.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
 
-        Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Обложка:", color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                "Обложка:",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 16.sp
+            )
 
-            Box(modifier = Modifier.size(205.dp).align(Alignment.CenterHorizontally).clickable {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    imagePickerLauncher.launch("image/*")
-                } else {
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
-                        imagePickerLauncher.launch("image/*")
-                    else permissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
-                }
-            }) {
+            Box(
+                modifier = Modifier
+                    .size(205.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .clickable {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            imagePickerLauncher.launch("image/*")
+                        } else {
+                            when {
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.READ_EXTERNAL_STORAGE
+                                ) == PackageManager.PERMISSION_GRANTED -> {
+                                    imagePickerLauncher.launch("image/*")
+                                }
+                                else -> {
+                                    permissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+                                }
+                            }
+                        }
+                    }
+            ) {
                 if (coverImageUri != null) {
-                    AsyncImage(model = Uri.parse(coverImageUri), contentDescription = stringResource(R.string.playlist_cover), modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    AsyncImage(
+                        model = File(coverImageUri),
+                        contentDescription = stringResource(R.string.playlist_cover),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
                 } else {
-                    Image(painter = painterResource(R.drawable.ic_music), contentDescription = stringResource(R.string.add_cover), modifier = Modifier.fillMaxSize())
+                    Image(
+                        painter = painterResource(R.drawable.ic_music),
+                        contentDescription = stringResource(R.string.add_cover),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
 
             OutlinedTextField(
-                value = name, onValueChange = { name = it }, label = { Text("Название*") }, singleLine = true,
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Название*") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = MaterialTheme.colorScheme.onBackground,
@@ -97,9 +149,14 @@ fun NewPlaylistScreen(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
+
             OutlinedTextField(
-                value = description, onValueChange = { description = it }, label = { Text("Описание") },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp),
+                value = description,
+                onValueChange = { description = it },
+                label = { Text("Описание") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 100.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = MaterialTheme.colorScheme.onBackground,
                     unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
@@ -107,11 +164,20 @@ fun NewPlaylistScreen(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
+
             Spacer(modifier = Modifier.weight(1f))
+
             Button(
-                onClick = { if (name.isNotBlank()) { viewModel.createNewPlaylist(name, description); onSaved() } },
+                onClick = {
+                    if (name.isNotBlank()) {
+                        viewModel.createNewPlaylist(name, description)
+                        onSaved()
+                    }
+                },
                 enabled = name.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     disabledContainerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)

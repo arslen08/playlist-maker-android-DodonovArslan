@@ -28,6 +28,7 @@ import coil.request.ImageRequest
 import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.domain.models.Playlist
 import com.practicum.playlistmaker.presentation.PlaylistsViewModel
+import java.io.File
 
 @Composable
 fun PlaylistsScreen(
@@ -38,57 +39,99 @@ fun PlaylistsScreen(
     val viewModel: PlaylistsViewModel = viewModel(factory = PlaylistsViewModel.getViewModelFactory())
     val playlists by viewModel.playlists.collectAsState(initial = emptyList())
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Назад",
                     tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(32.dp).clickable { onBackClick() }
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clickable { onBackClick() }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Плейлисты", fontSize = 24.sp, color = MaterialTheme.colorScheme.onBackground)
+                Text(
+                    text = "Плейлисты",
+                    fontSize = 24.sp,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
             }
 
             if (playlists.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Нет плейлистов", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Нет плейлистов",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
                     items(playlists.size) { index ->
-                        PlaylistListItem(playlist = playlists[index], onClick = { onPlaylistClick(playlists[index].id) })
-                        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                        val playlist = playlists[index]
+                        PlaylistListItem(
+                            playlist = playlist,
+                            onClick = { onPlaylistClick(playlist.id) }
+                        )
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
                     }
                 }
             }
         }
+
         FloatingActionButton(
-            modifier = Modifier.padding(32.dp).align(Alignment.BottomEnd),
+            modifier = Modifier
+                .padding(32.dp)
+                .align(Alignment.BottomEnd),
             onClick = onAddNewPlaylist,
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shape = CircleShape
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "Добавить плейлист")
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = "Добавить плейлист"
+            )
         }
     }
 }
 
 @Composable
-fun PlaylistListItem(playlist: Playlist, onClick: () -> Unit) {
+fun PlaylistListItem(
+    playlist: Playlist,
+    onClick: () -> Unit
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.size(48.dp)) {
             if (!playlist.coverImageUri.isNullOrEmpty()) {
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current).data(Uri.parse(playlist.coverImageUri)).crossfade(true).build(),
+                    model = File(playlist.coverImageUri),
                     contentDescription = playlist.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -103,9 +146,25 @@ fun PlaylistListItem(playlist: Playlist, onClick: () -> Unit) {
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(playlist.name, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
-            Text("${playlist.tracks.size} tracks", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                text = playlist.name,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            val wordForm = when {
+                playlist.tracksCount % 10 == 1 && playlist.tracksCount % 100 != 11 -> "трек"
+                playlist.tracksCount % 10 in 2..4 && playlist.tracksCount % 100 !in 12..14 -> "трека"
+                else -> "треков"
+            }
+            Text(
+                text = "${playlist.tracksCount} $wordForm",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

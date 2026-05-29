@@ -1,7 +1,6 @@
 package com.practicum.playlistmaker.ui.playlists
 
 import android.net.Uri
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -28,6 +27,8 @@ import coil.request.ImageRequest
 import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.domain.models.Track
 import com.practicum.playlistmaker.presentation.PlaylistViewModel
+import java.io.File
+import androidx.compose.foundation.Image
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,7 +43,6 @@ fun PlaylistScreen(
     )
     val playlist by viewModel.playlist.collectAsState()
 
-    // Состояние для диалога подтверждения удаления
     var showDeleteDialog by remember { mutableStateOf(false) }
     var trackToDelete by remember { mutableStateOf<Track?>(null) }
 
@@ -51,6 +51,7 @@ fun PlaylistScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        // Шапка
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -74,9 +75,11 @@ fun PlaylistScreen(
             )
         }
 
-        val pl = playlist
-        if (pl == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val pl = playlist ?: run {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     "Плейлист не найден",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -85,7 +88,11 @@ fun PlaylistScreen(
             return
         }
 
-        Column(modifier = Modifier.padding(16.dp)) {
+        // Информация о плейлисте + обложка
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            // Обложка плейлиста (крупная)
             Box(
                 modifier = Modifier
                     .size(205.dp)
@@ -93,24 +100,23 @@ fun PlaylistScreen(
             ) {
                 if (!pl.coverImageUri.isNullOrEmpty()) {
                     AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(Uri.parse(pl.coverImageUri))
-                            .crossfade(true)
-                            .build(),
+                        model = File(pl.coverImageUri),
                         contentDescription = pl.name,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 } else {
                     Image(
-                        painter = painterResource(id = R.drawable.ic_music),
+                        painter = painterResource(R.drawable.ic_music),
                         contentDescription = "Обложка",
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
                         modifier = Modifier.fillMaxSize()
                     )
                 }
             }
+
             Spacer(modifier = Modifier.height(16.dp))
+
             Text(
                 pl.name,
                 fontSize = 28.sp,
@@ -118,6 +124,7 @@ fun PlaylistScreen(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
+
             if (pl.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -127,9 +134,16 @@ fun PlaylistScreen(
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             }
+
             Spacer(modifier = Modifier.height(8.dp))
+
+            val wordForm = when {
+                pl.tracksCount % 10 == 1 && pl.tracksCount % 100 != 11 -> "трек"
+                pl.tracksCount % 10 in 2..4 && pl.tracksCount % 100 !in 12..14 -> "трека"
+                else -> "треков"
+            }
             Text(
-                "${pl.tracks.size} tracks",
+                "${pl.tracksCount} $wordForm",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -141,8 +155,12 @@ fun PlaylistScreen(
             color = MaterialTheme.colorScheme.outlineVariant
         )
 
+        // Список треков
         if (pl.tracks.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     "В плейлисте пока нет треков",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -178,7 +196,11 @@ fun PlaylistScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Удалить трек") },
-            text = { Text("Вы уверены, что хотите удалить трек \"${trackToDelete?.trackName}\" из плейлиста?") },
+            text = {
+                Text(
+                    "Вы уверены, что хотите удалить трек \"${trackToDelete?.trackName}\" из плейлиста?"
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -209,27 +231,29 @@ fun PlaylistTrackItem(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClick = { onClick() },
-                onLongClick = { onLongClick() }
+                onClick = onClick,
+                onLongClick = onLongClick
             )
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Обложка трека
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(track.image)
                 .crossfade(true)
                 .build(),
             contentDescription = track.trackName,
-            placeholder = painterResource(id = R.drawable.ic_music),
-            error = painterResource(id = R.drawable.ic_music),
-            fallback = painterResource(id = R.drawable.ic_music),
+            placeholder = painterResource(R.drawable.ic_music),
+            error = painterResource(R.drawable.ic_music),
+            fallback = painterResource(R.drawable.ic_music),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(4.dp))
         )
         Spacer(modifier = Modifier.width(12.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 track.trackName,
@@ -245,6 +269,7 @@ fun PlaylistTrackItem(
                 maxLines = 1
             )
         }
+
         Text(
             track.trackTime,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

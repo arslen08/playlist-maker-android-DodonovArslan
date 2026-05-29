@@ -27,4 +27,8 @@ interface TracksDao {
 
     @Query("UPDATE tracks SET playlistId = 0 WHERE id = :trackId")
     suspend fun removeFromPlaylist(trackId: Long)
+
+    // Новый метод для подсчёта треков в плейлисте
+    @Query("SELECT COUNT(*) FROM tracks WHERE playlistId = :playlistId")
+    suspend fun getTracksCountByPlaylist(playlistId: Long): Int
 }
